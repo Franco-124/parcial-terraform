@@ -5,7 +5,7 @@ locals {
 
   # Placeholder image for the very first deployment, before the pipeline builds ours.
   # From then on the pipeline owns the task definition (see ignore_changes below).
-  bootstrap_image = "public.ecr.aws/docker/library/nginx:stable-alpine"
+  bootstrap_image = "public.ecr.aws/docker/library/httpd:2.4-alpine"
 
   # Two AZs are enough for the ALB and keep the setup predictable.
   azs = ["${var.aws_region}a", "${var.aws_region}b"]

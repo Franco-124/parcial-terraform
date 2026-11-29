@@ -1,10 +1,10 @@
 #!/bin/sh
-# Injects the ECS task ID and availability zone into index.html at container start.
-# Runs automatically through the official nginx image's /docker-entrypoint.d hook.
+# Container entrypoint: injects the ECS task ID and availability zone into index.html,
+# then execs the given command (httpd-foreground by default) as PID 1.
 # Data source: ECS Task Metadata Endpoint v4 (injected by the ECS agent on Fargate).
 set -eu
 
-HTML_FILE="/usr/share/nginx/html/index.html"
+HTML_FILE="/usr/local/apache2/htdocs/index.html"
 TASK_ID="local"
 AZ="local"
 
@@ -22,13 +22,15 @@ if [ -n "${ECS_CONTAINER_METADATA_URI_V4:-}" ]; then
     [ -n "$TASK_ARN" ] && TASK_ID="$(sanitize "${TASK_ARN##*/}")"
     [ -n "$META_AZ" ] && AZ="$(sanitize "$META_AZ")"
   else
-    echo "40-ecs-metadata: metadata endpoint unreachable, using fallback values" >&2
+    echo "entrypoint: metadata endpoint unreachable, using fallback values" >&2
     TASK_ID="unavailable"
     AZ="unavailable"
   fi
 else
-  echo "40-ecs-metadata: not running on ECS, using fallback values" >&2
+  echo "entrypoint: not running on ECS, using fallback values" >&2
 fi
 
 sed -i -e "s/__ECS_TASK_ID__/${TASK_ID}/g" -e "s/__ECS_AZ__/${AZ}/g" "$HTML_FILE"
-echo "40-ecs-metadata: task_id=${TASK_ID} az=${AZ}"
+echo "entrypoint: task_id=${TASK_ID} az=${AZ}"
+
+exec "$@"
