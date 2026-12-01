@@ -1,13 +1,10 @@
 locals {
   name           = var.project_name
-  container_name = "web" # Must match the name written to imagedefinitions.json by buildspec.yml
+  container_name = "web" 
   container_port = 80
 
-  # Placeholder image for the very first deployment, before the pipeline builds ours.
-  # From then on the pipeline owns the task definition (see ignore_changes below).
   bootstrap_image = "public.ecr.aws/docker/library/httpd:2.4-alpine"
 
-  # Two AZs are enough for the ALB and keep the setup predictable.
   azs = ["${var.aws_region}a", "${var.aws_region}b"]
 }
 
@@ -85,7 +82,7 @@ resource "aws_security_group" "tasks" {
 # =============================================================================
 resource "aws_ecr_repository" "app" {
   name         = local.name
-  force_delete = true # Allows terraform destroy even when images exist
+  force_delete = true 
 }
 
 # =============================================================================
@@ -103,7 +100,7 @@ resource "aws_lb_target_group" "app" {
   name                 = "${local.name}-tg"
   port                 = local.container_port
   protocol             = "HTTP"
-  target_type          = "ip" # Required for Fargate (awsvpc network mode)
+  target_type          = "ip" 
   vpc_id               = data.aws_vpc.default.id
   deregistration_delay = 30
 
@@ -210,8 +207,6 @@ resource "aws_ecs_service" "app" {
     container_port   = local.container_port
   }
 
-  # CodePipeline deploys new task definitions and Auto Scaling changes the count;
-  # Terraform must not revert either of them on the next apply.
   lifecycle {
     ignore_changes = [task_definition, desired_count]
   }
@@ -327,7 +322,7 @@ resource "aws_codebuild_project" "app" {
     type            = "LINUX_CONTAINER"
     compute_type    = "BUILD_GENERAL1_SMALL"
     image           = "aws/codebuild/amazonlinux-x86_64-standard:5.0"
-    privileged_mode = true # Required to run docker build
+    privileged_mode = true 
 
     environment_variable {
       name  = "REPOSITORY_URI"
@@ -417,7 +412,7 @@ resource "aws_codepipeline" "app" {
     type     = "S3"
   }
 
-  # Runs the pipeline automatically on every push to the configured branch.
+
   trigger {
     provider_type = "CodeStarSourceConnection"
 
